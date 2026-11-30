@@ -5,7 +5,9 @@
     "ENABLE_TOOL_SEARCH": "1"
   },
   "permissions": {
-    "additionalDirectories": ["/Users/rocky/dev"],
+    "additionalDirectories": [
+      "/Users/rocky/dev"
+    ],
     "allow": [
       "Bash(docker compose down)",
       "Bash(docker compose ls)",
@@ -138,6 +140,7 @@
       "Bash(git push -f *)",
       "Bash(git reset --hard *)",
       "Bash(git restore .)",
+      "Bash(op *)",
       "Bash(rm -r *)",
       "Bash(rm -rf *)",
       "Bash(sudo *)",
