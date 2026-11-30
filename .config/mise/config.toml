@@ -7,7 +7,6 @@
 "github:aubepkg/aube" = "latest"
 
 [settings]
-idiomatic_version_file_enable_tools = ["node"]
 
 [bootstrap.repos]
 "~/dev/dotfiles" = { url = "https://github.com/therockstorm/dotfiles.git" }
