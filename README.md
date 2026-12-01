@@ -58,8 +58,8 @@ Sessions stay on the same subscription for cache reuse; new sessions rotate.
 
 When Dispatch is installed, the bootstrap also starts its model relay. Enable
 “Route my Claude work through this machine” on the machine in Dispatch. The
-relay offers no local working directories by default. Pod requests fall back
-to the saved Claude sign-in when the relay is unavailable.
+relay offers no local working directories by default. Keep this Mac awake and
+online while routed work runs; an unavailable relay can cause requests to fail.
 
 Reapply services with `python3 ~/dev/dotfiles/bin/configure-claude-proxy`.
 Service logs live under `~/.config/claude-proxy/`. To stop either service:
