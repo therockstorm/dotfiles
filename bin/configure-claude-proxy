@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+"""Provision a localhost Claude pool; keep generated credentials outside git."""
+import json
+import os
+from pathlib import Path
+import plistlib
+import secrets
+import shutil
+import subprocess
+import uuid
+
+os.umask(0o077)
+home = Path.home()
+state = home / ".config/claude-proxy"
+state.mkdir(parents=True, exist_ok=True, mode=0o700)
+auth = state / "auth"
+auth.mkdir(exist_ok=True, mode=0o700)
+key_path = state / "api-key"
+if not key_path.exists():
+    key_path.write_text(secrets.token_hex(32) + "\n")
+key_path.chmod(0o600)
+management_key = state / "management-key"
+management_key_created = not management_key.exists()
+if management_key_created:
+    management_key.write_text(secrets.token_hex(32) + "\n")
+management_key.chmod(0o600)
+management_hash = state / "management-key-hash"
+if management_key_created or not management_hash.exists():
+    hashed = subprocess.run(
+        ["/usr/sbin/htpasswd", "-niBC", "10", "hub"],
+        input=management_key.read_text(), text=True, capture_output=True, check=True,
+    ).stdout.strip().split(":", 1)[1]
+    management_hash.write_text(hashed + "\n")
+management_hash.chmod(0o600)
+server_id = state / "server-id"
+if not server_id.exists():
+    server_id.write_text(str(uuid.uuid4()) + "\n")
+config = state / "config.json"
+desired = {
+    "config-version": 8,
+    "server": {"server-id": server_id.read_text().strip(), "host": "127.0.0.1", "port": 8317},
+    "management": {"allow-remote": False, "secret-key": management_hash.read_text().strip(), "disable-control-panel": True},
+    "access": {"api-keys": [key_path.read_text().strip()]},
+    "oauth": {"auth-dir": str(auth)},
+    "routing": {"strategy": "round-robin", "session-affinity": True, "session-affinity-ttl": "1h"},
+}
+content = json.dumps(desired, indent=2) + "\n"
+config_changed = not config.exists() or config.read_text() != content
+if config_changed:
+    config.write_text(content)
+config.chmod(0o600)
+
+agents = home / "Library/LaunchAgents"
+agents.mkdir(parents=True, exist_ok=True)
+domain = f"gui/{os.getuid()}"
+
+
+def service(label, command, changed=False):
+    target = agents / f"{label}.plist"
+    payload = plistlib.dumps({
+        "Label": label,
+        "ProgramArguments": command,
+        "RunAtLoad": True,
+        "KeepAlive": True,
+        "ThrottleInterval": 10,
+        "WorkingDirectory": str(home),
+        "StandardOutPath": str(state / f"{label}.log"),
+        "StandardErrorPath": str(state / f"{label}.error.log"),
+    })
+    service_changed = not target.exists() or target.read_bytes() != payload
+    changed = changed or service_changed
+    if service_changed:
+        target.write_bytes(payload)
+    subprocess.run(["launchctl", "enable", f"{domain}/{label}"], check=True)
+    loaded = subprocess.run(["launchctl", "print", f"{domain}/{label}"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+    if loaded and changed:
+        if service_changed:
+            subprocess.run(["launchctl", "bootout", f"{domain}/{label}"], check=True)
+            loaded = False
+        else:
+            subprocess.run(["launchctl", "kickstart", "-k", f"{domain}/{label}"], check=True)
+    if not loaded:
+        subprocess.run(["launchctl", "bootstrap", domain, str(target)], check=True)
+    print(f"Configured {label}")
+
+
+proxy = shutil.which("cliproxyapi")
+if not proxy:
+    raise SystemExit("Install cliproxyapi with the personal Brewfile first.")
+service("local.claude-proxy", [proxy, "-config", str(config)], config_changed)
+if shutil.which("dispatch"):
+    service("local.dispatch-model-relay", [str(home / ".local/bin/dispatch-model-relay")])
+print("Add Claude accounts with: cliproxyapi -config ~/.config/claude-proxy/config.json -claude-login")

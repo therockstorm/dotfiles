@@ -40,6 +40,44 @@ Manual steps not yet automated:
 - Slack > Settings > Notifications > Sound & appearance > Show a badge on
   Slack's icon to indicate new activity: off.
 
+## Claude subscription pool
+
+The personal bootstrap installs CLIProxyAPI and runs it on `127.0.0.1:8317`
+at login. It generates its API key, configuration, and OAuth credential directory
+under `~/.config/claude-proxy/`, outside this repository. Sign in once per account:
+
+```sh
+cliproxyapi -config ~/.config/claude-proxy/config.json -claude-login
+```
+
+Switch browser accounts between authorizations. `claude-pooled` sends model
+requests through the pool while retaining the regular Claude Code login and
+settings. In T3 Code, use `~/.local/bin/claude-pooled` as the Claude executable.
+The regular `claude` command continues using its existing login directly.
+Sessions stay on the same subscription for cache reuse; new sessions rotate.
+
+For pooled limits in T3 Code, add a usage hub under Settings → Providers →
+Usage providers, using `http://127.0.0.1:8317` and the private
+`~/.config/claude-proxy/management-key`. Set the Claude provider's
+`ANTHROPIC_BASE_URL` environment variable to that same URL so T3 associates
+its thread limits with the pool. The management API accepts local connections
+only; its key is separate from the model API key and grants administrative
+access to the proxy. The bootstrap stores a stable bcrypt hash in the proxy
+configuration so reapplying it leaves the running service unchanged.
+
+When Dispatch is installed, the bootstrap also starts its model relay. Enable
+“Route my Claude work through this machine” on the machine in Dispatch. The
+relay offers no local working directories by default. Keep this Mac awake and
+online while routed work runs; an unavailable relay can cause requests to fail.
+
+Reapply services with `python3 ~/dev/dotfiles/bin/configure-claude-proxy`.
+Service logs live under `~/.config/claude-proxy/`. To stop either service:
+
+```sh
+launchctl bootout gui/$(id -u)/local.claude-proxy
+launchctl bootout gui/$(id -u)/local.dispatch-model-relay
+```
+
 ## Git cleanup
 
 `tidy-safe --recursive ~/dev` audits repositories without deleting anything.

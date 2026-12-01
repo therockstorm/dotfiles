@@ -25,6 +25,8 @@
 "~/.zprofile" = { source = "~/dev/dotfiles/.zprofile" }
 "~/.zshrc" = { source = "~/dev/dotfiles/.zshrc" }
 "~/source" = { source = "~/dev/dotfiles/source" }
+"~/.local/bin/claude-pooled" = { source = "~/dev/dotfiles/bin/claude-pooled" }
+"~/.local/bin/dispatch-model-relay" = { source = "~/dev/dotfiles/bin/dispatch-model-relay" }
 # Agent/editor config. Tools that rewrite files atomically (Claude Code and
 # Zed saving settings) replace the symlink with a real file; `mise bootstrap
 # status` shows the drift — re-link with `mise bootstrap --yes
@@ -126,6 +128,7 @@ command -v claude >/dev/null 2>&1 || curl -fsSL https://claude.ai/install.sh | b
 # CODEX_NON_INTERACTIVE: the installer's "Start Codex now?" prompt reads
 # /dev/tty and hangs the bootstrap otherwise.
 command -v codex >/dev/null 2>&1 || curl -fsSL https://chatgpt.com/codex/install.sh | CODEX_NON_INTERACTIVE=1 sh
+python3 "$HOME/dev/dotfiles/bin/configure-claude-proxy"
 # Load the caps-to-escape LaunchAgent ([dotfiles] copies the plist; see the
 # comment there for why mise's launchd module isn't used). RunAtLoad fires
 # the remap immediately; already-loaded is the common case after first run.
