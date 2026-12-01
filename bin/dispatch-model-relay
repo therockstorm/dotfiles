@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/bin:/bin"
+export DISPATCH_MODEL_RELAY_KEY
+DISPATCH_MODEL_RELAY_KEY=$(cat "$HOME/.config/claude-proxy/api-key")
+exec mise exec -- dispatch local up --model-relay

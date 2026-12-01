@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export ANTHROPIC_BASE_URL=http://127.0.0.1:8317
+proxy_key=$(cat "$HOME/.config/claude-proxy/api-key")
+export ANTHROPIC_CUSTOM_HEADERS="${ANTHROPIC_CUSTOM_HEADERS:+$ANTHROPIC_CUSTOM_HEADERS
+}x-api-key: $proxy_key"
+exec "$HOME/.local/bin/claude" "$@"

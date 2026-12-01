@@ -6,6 +6,7 @@ brew "agent-browser"
 brew "eugene1g/safehouse/agent-safehouse", trusted: true
 brew "awscli"
 brew "colima"
+brew "cliproxyapi"
 brew "coreutils"
 brew "docker"
 brew "docker-compose"
