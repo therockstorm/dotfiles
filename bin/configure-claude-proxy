@@ -20,11 +20,12 @@ if not key_path.exists():
     key_path.write_text(secrets.token_hex(32) + "\n")
 key_path.chmod(0o600)
 management_key = state / "management-key"
-if not management_key.exists():
+management_key_created = not management_key.exists()
+if management_key_created:
     management_key.write_text(secrets.token_hex(32) + "\n")
 management_key.chmod(0o600)
 management_hash = state / "management-key-hash"
-if not management_hash.exists():
+if management_key_created or not management_hash.exists():
     hashed = subprocess.run(
         ["/usr/sbin/htpasswd", "-niBC", "10", "hub"],
         input=management_key.read_text(), text=True, capture_output=True, check=True,
