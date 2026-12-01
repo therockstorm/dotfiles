@@ -8,7 +8,7 @@
 - Write Slack messages as drafts using the Slack connector; get user confirmation before any Slack send.
 - If you are Codex, drive browser and desktop UI work with built-in computer use; other agents use the `agent-browser` CLI and skill.
 - Before answering about a repository or branching from it, run `git fetch origin` and use `origin/<default-branch>` in place of the local default branch, which may be stale.
-- For machine-specific instructions, read `~/.agents/AGENTS.local.md` if it exists.
+@/Users/rocky/.agents/AGENTS.local.md
 
 ## Work locations
 
