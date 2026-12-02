@@ -105,10 +105,54 @@ A rebase, bisect, or cherry-pick protects its affected branch. Unrelated merged
 branches can still be cleaned up; if the operation's branch cannot be identified,
 branch cleanup stays blocked. Cleanup revalidates candidates before deletion.
 
+To include temporary directories, add `--temp`; to skip Git cleanup entirely,
+use `--temp-only` (works outside a repository):
+
+```sh
+tidy-safe --temp-only                 # dry run for /tmp and $TMPDIR
+tidy-safe --temp-only --apply         # review candidates, then confirm
+tidy-safe --recursive ~/dev --temp --apply --yes
+```
+
+Temp cleanup requires Python 3 and `lsof`. It only considers direct child
+folders explicitly designated disposable with an empty `.tidy-safe-disposable`
+file. Create that marker when creating scratch space:
+
+```sh
+scratch=$(mktemp -d "${TMPDIR:-/tmp}/agent-scratch.XXXXXX")
+touch "$scratch/.tidy-safe-disposable"
+```
+
+Marking a folder authorizes deletion of its entire contents. Existing unmarked
+folders, ordinary temp files, and application temp data remain untouched. Both
+roots are canonicalized and deduplicated. `--exclude` also protects temp folders
+and folders containing an excluded path or name.
+
+Every entry, including the marker and folder itself, must have modification and
+change timestamps at least seven days old. A newly created marker therefore
+starts a fresh seven-day waiting period, even on old scratch space. Any Git
+metadata, special files, foreign ownership, group/world write permissions, or
+mounted filesystem keeps the folder. Root symlinks are retained; symlinks inside
+an eligible folder are removed without following their targets.
+
+The process probe checks the current user's open files, mapped files, and working
+directories. An unavailable or warning-producing probe blocks temp cleanup.
+Before deletion, cleanup repeats the probe and compares a fresh filesystem
+snapshot with the audited one. This is conservative best-effort cleanup, not a
+transaction with running applications: a process can start after the final check.
+Only mark scratch data that can be discarded; keep checkouts and useful results
+outside these marked folders. Git worktree cleanup retains its existing policy.
+
+For a daily schedule, run `tidy-safe --temp-only --apply --yes` from a LaunchAgent
+using absolute executable paths and `StartCalendarInterval`. Start with the dry
+run while reviewing which scratch producers should create the marker. This
+change does not install a scheduled job.
+
 Run the cleanup regression tests with:
 
 ```sh
 (for test in tests/tidy-safe*.test.zsh; do zsh "$test" || exit; done)
+python3 tests/tidy-safe-temp.test.py
 ```
 
 ## Agent notes
