@@ -125,7 +125,8 @@ touch "$scratch/.tidy-safe-disposable"
 
 Marking a folder authorizes deletion of its entire contents. Existing unmarked
 folders, ordinary temp files, and application temp data remain untouched. Both
-roots are canonicalized and deduplicated. `--exclude` also protects temp folders
+roots are canonicalized and deduplicated; macOS `getconf DARWIN_USER_TEMP_DIR`
+supplies the user root when `$TMPDIR` is unset. `--exclude` also protects temp folders
 and folders containing an excluded path or name.
 
 Every entry, including the marker and folder itself, must have modification and
@@ -136,7 +137,8 @@ mounted filesystem keeps the folder. Root symlinks are retained; symlinks inside
 an eligible folder are removed without following their targets.
 
 The process probe checks the current user's open files, mapped files, and working
-directories. An unavailable or warning-producing probe blocks temp cleanup.
+directories. An unavailable or warning-producing probe blocks temp cleanup. Temp failures
+produce a nonzero exit status but do not prevent the requested Git cleanup.
 Before deletion, cleanup repeats the probe and compares a fresh filesystem
 snapshot with the audited one. This is conservative best-effort cleanup, not a
 transaction with running applications: a process can start after the final check.

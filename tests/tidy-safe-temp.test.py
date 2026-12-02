@@ -10,6 +10,8 @@ import time
 import unittest
 from unittest.mock import patch
 
+RUN_COMMAND = subprocess.run
+
 spec = importlib.util.spec_from_file_location('tidy_temp', Path(__file__).resolve().parents[1] / 'lib/tidy_safe_temp.py')
 tidy = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(tidy)
@@ -150,6 +152,19 @@ class TempCleanupTest(unittest.TestCase):
             self.probe.return_value = subprocess.CompletedProcess([], 0, 'p1\nn/unrelated\n', '')
             # Keep the prior case out of the next audit.
             (scratch / tidy.MARKER).unlink()
+
+    def test_temp_failure_does_not_abort_git_audit(self):
+        shim = self.root / 'bin'
+        shim.mkdir()
+        python = shim / 'python3'
+        python.write_text('#!/bin/sh\nexit 23\n')
+        python.chmod(0o755)
+        binary = Path(__file__).resolve().parents[1] / 'bin/tidy-safe'
+        env = dict(os.environ, PATH=str(shim) + os.pathsep + os.environ['PATH'])
+        for flags, git_expected in ((['--temp'], True), (['--temp-only'], False)):
+            result = RUN_COMMAND([str(binary), '--recursive', str(self.second), *flags], env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 23, result.stderr)
+            self.assertEqual('Repositories scanned: 0' in result.stdout, git_expected)
 
     def test_declining_confirmation_preserves_candidates(self):
         scratch = self.scratch('declined')

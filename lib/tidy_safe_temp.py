@@ -140,18 +140,31 @@ def cleanup(roots, apply=False, assume_yes=False, excludes=()):
     return int(bool(failures))
 
 
+def temp_roots():
+    roots = ['/private/tmp' if sys.platform == 'darwin' else '/tmp']
+    user_temp = os.environ.get('TMPDIR')
+    if not user_temp and sys.platform == 'darwin':
+        result = subprocess.run(
+            ['getconf', 'DARWIN_USER_TEMP_DIR'], check=True,
+            capture_output=True, text=True, timeout=10,
+        )
+        user_temp = result.stdout.strip()
+        if not user_temp:
+            raise Keep('cannot determine the macOS user temp directory')
+    if user_temp:
+        roots.append(user_temp)
+    return roots
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--apply', action='store_true')
     parser.add_argument('--yes', action='store_true')
     parser.add_argument('--exclude', action='append', default=[])
     args = parser.parse_args()
-    roots = ['/private/tmp' if sys.platform == 'darwin' else '/tmp']
-    if os.environ.get('TMPDIR'):
-        roots.append(os.environ['TMPDIR'])
     try:
-        return cleanup(roots, args.apply, args.yes, args.exclude)
-    except (OSError, EOFError, KeyboardInterrupt) as error:
+        return cleanup(temp_roots(), args.apply, args.yes, args.exclude)
+    except (Keep, OSError, subprocess.SubprocessError, EOFError, KeyboardInterrupt) as error:
         print(f'tidy-safe temp: {error}', file=sys.stderr)
         return 1
 

@@ -8,6 +8,7 @@ recursive=false
 inactive_worktrees=false
 temp_cleanup=false
 temp_only=false
+temp_status=0
 recursive_root=
 typeset -a excludes repositories
 typeset -a safe_worktree_repos safe_worktree_paths safe_worktree_reasons
@@ -882,8 +883,8 @@ if [[ "$temp_cleanup" == true ]]; then
   for exclusion in "${excludes[@]}"; do
     temp_options+=(--exclude "$exclusion")
   done
-  python3 "${0:A:h:h}/lib/tidy_safe_temp.py" "${temp_options[@]}"
-  [[ "$temp_only" != true ]] || exit 0
+  python3 "${0:A:h:h}/lib/tidy_safe_temp.py" "${temp_options[@]}" || temp_status=$?
+  [[ "$temp_only" != true ]] || exit "$temp_status"
 fi
 
 discover_repositories
@@ -902,22 +903,22 @@ print -- "Kept items: $kept_items"
 
 if [[ "$apply" != true ]]; then
   print -- 'Dry run: rerun with --apply to delete only the SAFE items.'
-  exit 0
+  exit "$temp_status"
 fi
 
 if (( ${#safe_worktree_paths[@]} == 0 && ${#safe_branch_names[@]} == 0 )); then
   print -- 'Nothing safe to delete.'
-  exit 0
+  exit "$temp_status"
 fi
 
 if [[ "$assume_yes" != true ]]; then
   print -n -- 'Delete all items marked SAFE? [y/N] '
   read -r confirmation
   [[ "$confirmation" == [Yy] ]] || {
-    print -- 'No changes made.'
-    exit 0
+    print -- 'No Git changes made.'
+    exit "$temp_status"
   }
 fi
 
 apply_deletions
-(( failed_deletions == 0 )) || exit 1
+(( failed_deletions == 0 && temp_status == 0 )) || exit 1
