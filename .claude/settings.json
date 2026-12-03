@@ -1,13 +1,11 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "env": {
+    "DISPATCH_AWS_PROFILE": "software-factory-plat",
     "ENABLE_LSP_TOOL": "1",
     "ENABLE_TOOL_SEARCH": "1"
   },
   "permissions": {
-    "additionalDirectories": [
-      "/Users/rocky/dev"
-    ],
     "allow": [
       "Bash(docker compose down)",
       "Bash(docker compose ls)",
@@ -41,6 +39,8 @@
       "Bash(git worktree list *)",
       "Bash(grep *)",
       "Bash(head *)",
+      "Bash(infra/terraform/software-factory/dispatch/db.sh psql:*)",
+      "Bash(infra/terraform/software-factory/tunnel.sh:*)",
       "Bash(jq *)",
       "Bash(ls *)",
       "Bash(node --run affected *)",
@@ -112,6 +112,7 @@
       "Bash(npx vitest *)",
       "Bash(oxlint *)",
       "Bash(pip3 list *)",
+      "Bash(psql:*)",
       "Bash(pup *)",
       "Bash(rg *)",
       "Bash(src search *)",
@@ -119,18 +120,17 @@
       "Bash(wc *)",
       "Bash(which *)",
       "Bash(xargs rg *)",
+      "mcp__plugin_linear_linear__get_issue",
+      "mcp__plugin_linear_linear__list_comments",
+      "mcp__plugin_linear_linear__list_issues",
+      "mcp__plugin_linear_linear__list_projects",
       "WebFetch(domain:docs.anthropic.com)",
       "WebFetch(domain:docs.datadoghq.com)",
       "WebFetch(domain:docs.devin.ai)",
       "WebFetch(domain:docs.github.com)",
-      "WebSearch",
-      "mcp__plugin_linear_linear__get_issue",
-      "mcp__plugin_linear_linear__list_comments",
-      "mcp__plugin_linear_linear__list_issues",
-      "mcp__plugin_linear_linear__list_projects"
+      "WebSearch"
     ],
     "deny": [
-      "AskUserQuestion",
       "Bash(chmod 777 *)",
       "Bash(eval *)",
       "Bash(exec *)",
@@ -140,12 +140,9 @@
       "Bash(git push -f *)",
       "Bash(git reset --hard *)",
       "Bash(git restore .)",
-      "Bash(op *)",
       "Bash(rm -r *)",
       "Bash(rm -rf *)",
       "Bash(sudo *)",
-      "EnterPlanMode",
-      "ExitPlanMode",
       "Read(**/*.key)",
       "Read(**/*.pem)",
       "Read(**/.env)",
@@ -155,7 +152,10 @@
       "Read(./.env.*)",
       "Read(~/.ssh/**)"
     ],
-    "defaultMode": "auto"
+    "defaultMode": "auto",
+    "additionalDirectories": [
+      "/Users/rocky/dev"
+    ]
   },
   "skillOverrides": {
     "dd-apm": "off",
@@ -187,7 +187,8 @@
   "enabledPlugins": {
     "frontend-design@claude-plugins-official": true,
     "codex@openai-codex": true,
-    "linear@claude-plugins-official": true
+    "linear@claude-plugins-official": true,
+    "cloud@synced": false
   },
   "extraKnownMarketplaces": {
     "claude-plugins-official": {
@@ -203,14 +204,14 @@
       }
     }
   },
+  "outputStyle": "Concise",
   "effortLevel": "high",
+  "autoCompactWindow": 400000,
   "tui": "fullscreen",
   "autoMemoryEnabled": false,
   "skipDangerousModePermissionPrompt": true,
   "remoteControlAtStartup": true,
   "inputNeededNotifEnabled": true,
   "agentPushNotifEnabled": true,
-  "skipAutoPermissionPrompt": true,
-  "autoCompactWindow": 400000,
-  "outputStyle": "Concise"
+  "skipAutoPermissionPrompt": true
 }

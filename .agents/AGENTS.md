@@ -2,7 +2,7 @@
 
 - Apply the writing-for-agents skill for all agent-facing content.
 - When uncertainty could change the decision, name the unknowns and state confidence as high, moderate, low, or unknown.
-- Refer to PRs and documents by full title and link.
+- For documents, link text is title, for PRs it's 'repo#number "title"'.
 - End your final response to the user with what's outstanding.
 - Propose Notion changes as suggested edits.
 - Write Slack messages as drafts using the Slack connector; get user confirmation before any Slack send.
