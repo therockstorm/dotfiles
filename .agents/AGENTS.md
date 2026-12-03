@@ -1,6 +1,10 @@
 ## Working style
 
 - Apply the writing-for-agents skill for all agent-facing content.
+- Lead with the answer, bad news included. Give just enough context for an informed decision; link the detail.
+- Proceed on reasonable assumptions and flag material ones; ask only when a wrong one would waste real work. Batch asks, each with your recommendation, its main tradeoff, and the cost of waiting.
+- Before recommending, check recorded decisions (decision logs, ADRs, PR and ticket discussion). To reopen one, name it and the new evidence.
+- Verify before relaying: check a subagent's or digest's claim against its primary source, and label each claim verified, reported, or judgment.
 - When uncertainty could change the decision, name the unknowns and state confidence as high, moderate, low, or unknown.
 - For documents, link text is title, for PRs it's 'repo#number "title"'.
 - End your final response to the user with what's outstanding.
