@@ -23,6 +23,6 @@ Use these defaults. Explicit destinations and repo conventions take precedence.
 
 - **Worktrees:** `~/dev/agents/worktrees/YYYY-MM-DD/<repo>/<task>/`. Before creating one, inspect `git worktree list` and reuse a suitable checkout. When a tool manages worktree placement, keep its assigned path and leave removal to the tool.
 - **Research:** `~/dev/agents/research/YYYY-MM-DD/<topic>/` for findings and supporting evidence.
-- **Scratch:** create a unique directory with `mktemp -d` under `${TMPDIR:-/tmp}` and immediately add an empty `.tidy-safe-disposable` file inside it. The marker authorizes `tidy-safe --temp` to delete the entire directory. Keep its contents disposable, use the worktree location for checkouts, and move results worth retaining to research. Remove your scratch directory when the task is complete.
+- **Scratch:** create a unique directory with `mktemp -d` under `${TMPDIR:-/tmp}` and immediately add an empty `.tidy-safe-disposable` file inside it. The marker authorizes `tidy-safe --temp-only` to delete the entire directory. Keep its contents disposable, use the worktree location for checkouts, and move results worth retaining to research. Remove your scratch directory when the task is complete.
 
 Use descriptive lowercase hyphenated names for `<topic>` and `<task>`; include a ticket ID when available. Reuse a directory only for the same work; add a distinguishing suffix for separate work.
