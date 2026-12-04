@@ -19,6 +19,16 @@
 - If you are Codex, drive browser and desktop UI work with built-in computer use; other agents use the `agent-browser` CLI and skill.
 - Before answering about a repository or branching from it, run `git fetch origin` and use `origin/<default-branch>` in place of the local default branch, which may be stale.
 
+## Pull request size
+
+Trial rule: big PRs take more review rounds, because each fix adds code the reviewer checks again.
+
+- Measure size; don't estimate it. After the first working commit and again before opening the PR, run `git diff --shortstat origin/<default-branch>...HEAD`. Leave out generated files, lockfiles and snapshots.
+- Scale, in changed lines: small is under about 200, medium about 200 to 1,000, large over about 1,000.
+- When a medium or large PR spans more than one concern, ship the first concern as its own PR and list the rest, instead of growing this one.
+- Prefer sequential PRs off the default branch, each landing before the next. Stack a PR only on a real dependency on unmerged code, and say why.
+- Once review starts, put new scope in a new PR.
+
 ## Work locations
 
 Use these defaults. Explicit destinations and repo conventions take precedence.
