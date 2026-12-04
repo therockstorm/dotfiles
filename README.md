@@ -31,6 +31,8 @@ mise-managed drift. If a real file already exists at a symlink target, add
 Manual steps not yet automated:
 
 - Install the App Store app Amphetamine.
+- Install [Rex](https://www.superlogical.com/rex) (no Homebrew cask). Bootstrap
+  sets its font and theme; quit Rex before bootstrapping, or relaunch it after.
 - Optionally run `bin/remove-preinstalled-apps` once to delete the iLife/iWork
   suite (prompts before deleting; SIP-protected apps can only be hidden).
 - System Settings > Displays > select More Space.

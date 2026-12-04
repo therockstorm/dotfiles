@@ -111,6 +111,11 @@ show-process-indicators = false
 # static-only converges to the same minimal Dock declaratively.)
 static-only = true
 
+[bootstrap.macos.defaults."com.superlogical.rex"]
+"Workspace.terminalFontName" = "FiraCode Nerd Font Mono"
+# Modus Vivendi, from .config/rex/custom-themes.json (written in [tasks.bootstrap]).
+"Workspace.darkThemeID" = "custom-137BE4AB-6EEE-4DCB-A8DC-64967EEA8996"
+
 # mise runs this task as the final step of `mise bootstrap`. Homebrew owns
 # system packages; Claude Code and Codex use their native installers so updates
 # land ASAP. Guarded where possible; coexists with employer bootstraps on
@@ -138,4 +143,17 @@ python3 "$HOME/dev/dotfiles/bin/configure-claude-proxy"
 launchctl enable "gui/$(id -u)/caps-to-escape"
 launchctl print "gui/$(id -u)/caps-to-escape" >/dev/null 2>&1 \
   || launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/caps-to-escape.plist"
+# Rex stores its custom themes as a JSON data blob, which
+# [bootstrap.macos.defaults] can't express. Rex writes compact JSON, so the file
+# is compacted before comparing; it's written only when it differs.
+python3 -I - "$HOME/dev/dotfiles/.config/rex/custom-themes.json" <<'PY'
+import json, plistlib, subprocess, sys
+domain, key = "com.superlogical.rex", "Workspace.customThemes"
+with open(sys.argv[1], encoding="utf-8") as f:
+    want = json.dumps(json.load(f), separators=(",", ":"), ensure_ascii=False).encode()
+r = subprocess.run(["defaults", "export", domain, "-"], capture_output=True)
+have = plistlib.loads(r.stdout).get(key) if r.returncode == 0 and r.stdout else None
+if have != want:
+    subprocess.run(["defaults", "write", domain, key, "-data", want.hex()], check=True)
+PY
 """
