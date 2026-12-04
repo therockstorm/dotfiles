@@ -23,9 +23,9 @@
 
 Trial rule: big PRs take more review rounds, because each fix adds code the reviewer checks again.
 
-- Measure size; don't estimate it. After the first working commit and again before opening the PR, run `git diff --shortstat origin/<default-branch>...HEAD`. Leave out generated files, lockfiles and snapshots.
+- Measure size with git after the first working commit and again before opening the PR: `git diff --shortstat <base>...HEAD -- . ':!*.lock' ':!package-lock.json' ':!*.snap'`, adding `':!<path>'` for the repo's generated files. `<base>` is the PR's base: `origin/<default-branch>`, or the parent branch when stacked. Size is insertions plus deletions.
 - Scale, in changed lines: small is under about 200, medium about 200 to 1,000, large over about 1,000.
-- When a medium or large PR spans more than one concern, ship the first concern as its own PR and list the rest, instead of growing this one.
+- When a medium or large PR spans more than one concern, ship the first concern as its own PR and list the rest as follow-up PRs.
 - Prefer sequential PRs off the default branch, each landing before the next. Stack a PR only on a real dependency on unmerged code, and say why.
 - Once review starts, put new scope in a new PR.
 
