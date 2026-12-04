@@ -35,7 +35,6 @@ cask "backblaze"
 cask "chatgpt"
 cask "claude", trusted: true
 cask "cleanshot"
-cask "cmux"
 cask "cotypist"
 cask "ddpm"
 cask "font-fira-code-nerd-font"
