@@ -22,6 +22,7 @@ brew "mole"
 brew "nextdns"
 brew "openclaw/tap/gogcli", trusted: true
 brew "pinentry-mac"
+brew "poppler"
 brew "ripgrep"
 brew "shellcheck"
 brew "snowflake-cli"
