@@ -219,7 +219,7 @@
   "effortLevel": "high",
   "tui": "fullscreen",
   "autoMemoryEnabled": false,
-  "cleanupPeriodDays": 3650,
+  "cleanupPeriodDays": 365,
   "skipDangerousModePermissionPrompt": true,
   "remoteControlAtStartup": true,
   "inputNeededNotifEnabled": true,
