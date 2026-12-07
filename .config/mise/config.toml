@@ -127,6 +127,10 @@ command -v claude >/dev/null 2>&1 || curl -fsSL https://claude.ai/install.sh | b
 # /dev/tty and hangs the bootstrap otherwise.
 command -v codex >/dev/null 2>&1 || curl -fsSL https://chatgpt.com/codex/install.sh | CODEX_NON_INTERACTIVE=1 sh
 python3 "$HOME/dev/dotfiles/bin/configure-claude-proxy"
+# Firewall on, stealth mode, T3 Code allowed, Colima's ssh port forwards
+# blocked from the network. Runs after brew bundle so T3 Code is installed;
+# prompts for sudo only on a change.
+"$HOME/dev/dotfiles/bin/configure-firewall"
 # Load the caps-to-escape LaunchAgent ([dotfiles] copies the plist; see the
 # comment there for why mise's launchd module isn't used). RunAtLoad fires
 # the remap immediately; already-loaded is the common case after first run.

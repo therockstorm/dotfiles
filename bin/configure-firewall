@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Converge the macOS application firewall: on, stealth mode, T3 Code allowed
+# (its mobile app connects to this Mac), and /usr/bin/ssh blocked from
+# incoming connections. Colima publishes container ports through ssh
+# forwards bound to all interfaces, so without the block every device on
+# the network can reach local databases. Outgoing ssh and localhost access
+# are unaffected. Idempotent; prompts for sudo only when something changes.
+set -euo pipefail
+
+FW=/usr/libexec/ApplicationFirewall/socketfilterfw
+
+fw() {
+  echo "■ firewall: $*"
+  sudo "$FW" "$@" >/dev/null
+}
+
+# Here-strings, not pipes: under pipefail an early-exiting grep -q can fail
+# the pipeline and trigger a needless change.
+has() { grep -q -- "$2" <<<"$1"; }
+
+# --getappblocked reports unlisted apps as permitted, so check membership
+# in --listapps ("N : /path ") separately.
+listed() {
+  local paths
+  paths=$("$FW" --listapps | sed -nE 's/^[0-9]+ : (.*[^ ]) *$/\1/p')
+  grep -qxF -- "$1" <<<"$paths"
+}
+
+ensure() { # ensure <path> <block|unblock>
+  local path=$1 want=$2 state
+  listed "$path" || fw --add "$path"
+  state=$("$FW" --getappblocked "$path")
+  if [ "$want" = block ]; then
+    has "$state" 'is blocked' || fw --blockapp "$path"
+  else
+    has "$state" 'is permitted' || fw --unblockapp "$path"
+  fi
+}
+
+has "$("$FW" --getglobalstate)" 'enabled' || fw --setglobalstate on
+has "$("$FW" --getstealthmode)" 'is on' || fw --setstealthmode on
+
+ensure /usr/bin/ssh block
+
+shopt -s nullglob
+for app in "/Applications/T3 Code"*.app; do
+  ensure "$app" unblock
+done
