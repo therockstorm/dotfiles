@@ -1,1 +1,4 @@
 .DS_Store
+# qmd writes its lock, WAL and temp files beside the symlink target.
+.config/qmd/*
+!.config/qmd/index.yml

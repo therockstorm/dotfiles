@@ -55,6 +55,7 @@
 "~/.config/helix/config.toml" = { source = "~/dev/dotfiles/.config/helix/config.toml" }
 "~/.config/helix/languages.toml" = { source = "~/dev/dotfiles/.config/helix/languages.toml" }
 "~/.config/gh/config.yml" = { source = "~/dev/dotfiles/.config/gh/config.yml" }
+"~/.config/qmd/index.yml" = { source = "~/dev/dotfiles/.config/qmd/index.yml" }
 
 # runs `launchctl bootout <domain> <path>` first, and on current macOS that
 # returns EIO (not "no such process") for a never-loaded service, failing
