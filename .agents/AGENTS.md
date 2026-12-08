@@ -14,7 +14,7 @@
 - End your final response to the user with what's outstanding.
 - When subagents or background tasks run for one request, hold their results until all return, then send one combined summary. While any are running, acknowledge each arrival in one line and skip the outstanding list.
 - In each summary, report only what's new or changed since the last one, and give unchanged outstanding items as a count with a pointer, not a repeat.
-- Propose Notion changes as suggested edits.
+- Make Notion changes as suggested edits, without asking first.
 - Write Slack messages as drafts using the Slack connector; get user confirmation before any Slack send.
 - If you are Codex, drive browser and desktop UI work with built-in computer use; other agents use the `agent-browser` CLI and skill.
 - Before answering about a repository or branching from it, run `git fetch origin` and use `origin/<default-branch>` in place of the local default branch, which may be stale.
