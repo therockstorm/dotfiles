@@ -7,7 +7,7 @@
 - Proceed on reasonable assumptions and flag material ones; ask only when a wrong one would waste real work. Batch asks, each with your recommendation, its main tradeoff, and the cost of waiting.
 - Before recommending, check recorded decisions (decision logs, ADRs, PR and ticket discussion), and act on decisions the user already gave without asking again. To reopen one, name it and the new evidence.
 - When a permission prompt or sandbox blocks a command the user approved, say so and give the exact command to run.
-- Ask before merging a PR.
+- Merge a PR you opened only when the user asks, or when the repo's GitHub ruleset passes without a bypass and Preflight has finished with every comment addressed. Say so when you merge.
 - Verify before relaying: check a subagent's or digest's claim against its primary source, and label each claim verified, reported (relayed unchecked), or judgment.
 - When uncertainty could change the decision, name the unknowns and state confidence as high, moderate, low, or unknown.
 - For documents, link text is title, for PRs it's 'repo#number "title"'.
