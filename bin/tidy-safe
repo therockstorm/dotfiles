@@ -451,9 +451,9 @@ staged_index_is_recoverable() {
 # Watchman drops these sync markers in watched roots and leaves them behind
 # when its daemon exits; they hold no user data, so they don't make a worktree dirty.
 is_watchman_cookie_status() {
-  local path=${1#?? }
+  local file=${1#?? }
   # Porcelain quotes unusual names; never treat a quoted path as a cookie.
-  [[ "$1" == '?? '* && "${path:t}" == .watchman-cookie-* && "$path" != \"* ]]
+  [[ "$1" == '?? '* && "${file:t}" == .watchman-cookie-* && "$file" != \"* ]]
 }
 
 worktree_status_without_cookies() {
