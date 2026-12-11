@@ -8,7 +8,7 @@
 - Treat existing setup as changeable: repo settings, rulesets, CI, shared config and conventions are past choices, not constraints. When changing one makes the solution simpler, propose that change, naming its owner and what else it affects, before designing around it.
 - Before recommending, check recorded decisions (decision logs, ADRs, PR and ticket discussion), and act on decisions the user already gave without asking again. To reopen one, name it and the new evidence.
 - When a permission prompt or sandbox blocks a command the user approved, say so and give the exact command to run.
-- Merge a PR you opened only when the user asks, or when the repo's GitHub ruleset passes without a bypass and Preflight has finished with every comment addressed. Say so when you merge.
+- Merge a PR you opened only when the user asks, or when the repo has a GitHub ruleset that passes without a bypass and Preflight has finished with every comment addressed. Say so when you merge.
 - When a review thread's finding is out of the PR's scope, reply with why and where it's tracked (ticket, issue or notes), then resolve the thread. Keep a thread with an in-scope finding open until its fix is pushed to the PR. Delegated agents follow this too.
 - Verify before relaying: check a subagent's or digest's claim against its primary source, and label each claim verified, reported (relayed unchecked), or judgment.
 - When uncertainty could change the decision, name the unknowns and state confidence as high, moderate, low, or unknown.
