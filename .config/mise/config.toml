@@ -142,12 +142,11 @@ python3 "$HOME/dev/dotfiles/bin/configure-claude-proxy"
 launchctl enable "gui/$(id -u)/caps-to-escape"
 launchctl print "gui/$(id -u)/caps-to-escape" >/dev/null 2>&1 \
   || launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/caps-to-escape.plist"
-# Daily tidy-safe cleanup. Unlike caps-to-escape, always reload so plist edits
-# (new --exclude flags) reach the loaded job; RunAtLoad is false, so this never
-# starts a cleanup. bootout fails harmlessly when the job isn't loaded.
+# Daily tidy-safe cleanup; same guarded load as caps-to-escape. Not reloaded
+# here: bootout would kill a cleanup mid-run. Reload by hand after plist edits.
 launchctl enable "gui/$(id -u)/tidy-safe"
-launchctl bootout "gui/$(id -u)/tidy-safe" >/dev/null 2>&1 || true
-launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/tidy-safe.plist"
+launchctl print "gui/$(id -u)/tidy-safe" >/dev/null 2>&1 \
+  || launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/tidy-safe.plist"
 # Rex stores its custom themes as a JSON data blob, which
 # [bootstrap.macos.defaults] can't express. Rex writes compact JSON, so the file
 # is compacted before comparing; it's written only when it differs.

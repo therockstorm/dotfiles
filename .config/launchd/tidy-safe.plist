@@ -4,12 +4,12 @@
 <dict>
   <key>Label</key>
   <string>tidy-safe</string>
-  <!-- Keep the last two runs: rotate, then timestamp the new log. -->
+  <!-- Keep the last seven runs: rotate, then timestamp the new log. -->
   <key>ProgramArguments</key>
   <array>
     <string>/bin/zsh</string>
     <string>-c</string>
-    <string>log=$HOME/Library/Logs/tidy-safe.log; [[ ! -f $log ]] || mv -f -- $log $log.1; exec >$log 2>&amp;1; print -- "tidy-safe run $(date -u +%Y-%m-%dT%H:%M:%SZ)"; exec $HOME/dev/dotfiles/bin/tidy-safe --recursive $HOME/dev --inactive-worktrees --temp --apply --yes</string>
+    <string>log=$HOME/Library/Logs/tidy-safe.log; for i in 5 4 3 2 1; do [[ ! -f $log.$i ]] || mv -f -- $log.$i $log.$((i + 1)); done; [[ ! -f $log ]] || mv -f -- $log $log.1; exec >$log 2>&amp;1; print -- "tidy-safe run $(date -u +%Y-%m-%dT%H:%M:%SZ)"; exec $HOME/dev/dotfiles/bin/tidy-safe --recursive $HOME/dev --inactive-worktrees --temp --apply --yes</string>
   </array>
   <key>WorkingDirectory</key>
   <string>/Users/rocky/dev</string>
