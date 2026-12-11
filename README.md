@@ -161,10 +161,12 @@ changed for a day. Symlinked clones or clone parents are retained, `--exclude`
 protects clones as it does temp folders, and each clone is re-probed just
 before deletion.
 
-For a daily schedule, run `tidy-safe --temp-only --apply --yes` from a LaunchAgent
-using absolute executable paths and `StartCalendarInterval`. Start with the dry
-run while reviewing which scratch producers should create the marker. This
-change does not install a scheduled job.
+`mise bootstrap` installs the `tidy-safe` LaunchAgent
+(`.config/launchd/tidy-safe.plist`), which runs
+`tidy-safe --recursive ~/dev --inactive-worktrees --temp --apply --yes` daily at
+04:00, or once after wake when the Mac slept through that time. Output goes to
+`~/Library/Logs/tidy-safe.log`. To stop it:
+`launchctl bootout gui/$(id -u)/tidy-safe`.
 
 Run the cleanup regression tests with:
 

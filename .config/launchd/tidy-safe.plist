@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>tidy-safe</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Users/rocky/dev/dotfiles/bin/tidy-safe</string>
+    <string>--recursive</string>
+    <string>/Users/rocky/dev</string>
+    <string>--inactive-worktrees</string>
+    <string>--temp</string>
+    <string>--apply</string>
+    <string>--yes</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>/Users/rocky/dev</string>
+  <!-- Daily at 04:00; launchd runs a missed slot once after wake. -->
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key>
+    <integer>4</integer>
+    <key>Minute</key>
+    <integer>0</integer>
+  </dict>
+  <key>RunAtLoad</key>
+  <false/>
+  <!-- tidy-safe needs git, gh, lsof, python3 and getconf. -->
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+  </dict>
+  <key>StandardOutPath</key>
+  <string>/Users/rocky/Library/Logs/tidy-safe.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/rocky/Library/Logs/tidy-safe.log</string>
+</dict>
+</plist>

@@ -63,6 +63,7 @@
 # launchctl load lives in [tasks.bootstrap]. Copied, not symlinked — launchd
 # is unreliable with symlinked agent plists.
 "~/Library/LaunchAgents/caps-to-escape.plist" = { source = "~/dev/dotfiles/.config/launchd/caps-to-escape.plist", mode = "copy" }
+"~/Library/LaunchAgents/tidy-safe.plist" = { source = "~/dev/dotfiles/.config/launchd/tidy-safe.plist", mode = "copy" }
 
 [bootstrap.macos.dock]
 autohide = true
@@ -115,7 +116,7 @@ static-only = true
 # land ASAP. Guarded where possible; coexists with employer bootstraps on
 # work machines.
 [tasks.bootstrap]
-description = "Install Homebrew packages, agent CLIs, and caps-to-escape"
+description = "Install Homebrew packages, agent CLIs, caps-to-escape, and daily tidy-safe"
 run = """
 set -euo pipefail
 # First run happens before any login shell: claude/codex land in
@@ -141,6 +142,10 @@ python3 "$HOME/dev/dotfiles/bin/configure-claude-proxy"
 launchctl enable "gui/$(id -u)/caps-to-escape"
 launchctl print "gui/$(id -u)/caps-to-escape" >/dev/null 2>&1 \
   || launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/caps-to-escape.plist"
+# Daily tidy-safe cleanup; same guarded load as caps-to-escape.
+launchctl enable "gui/$(id -u)/tidy-safe"
+launchctl print "gui/$(id -u)/tidy-safe" >/dev/null 2>&1 \
+  || launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/tidy-safe.plist"
 # Rex stores its custom themes as a JSON data blob, which
 # [bootstrap.macos.defaults] can't express. Rex writes compact JSON, so the file
 # is compacted before comparing; it's written only when it differs.
