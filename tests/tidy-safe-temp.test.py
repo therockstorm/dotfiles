@@ -215,6 +215,13 @@ class TempCleanupTest(unittest.TestCase):
             self.assertEqual(tidy.cleanup([self.second], apply=True, clone_roots=[self.root / 'X']), 1)
         self.assertTrue(clone.exists())
 
+    def test_browser_clone_exclusions(self):
+        clone = self.clone('excluded')
+        for excludes in (['com.google.Chrome.code_sign_clone'], [str(clone)]):
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(tidy.cleanup([self.second], apply=True, assume_yes=True, excludes=excludes, clone_roots=[self.root / 'X']), 0)
+            self.assertTrue(clone.exists())
+
     def test_declining_confirmation_preserves_candidates(self):
         scratch = self.scratch('declined')
         with patch('builtins.input', return_value='n'), contextlib.redirect_stdout(io.StringIO()):

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Conservative cleanup of explicitly disposable, inactive temp directories."""
+"""Conservative cleanup of explicitly disposable, inactive temp directories and leaked browser clones."""
 
 import argparse
 import os
@@ -65,11 +65,7 @@ def inventory(directory, cutoff, excludes):
     return snapshot
 
 
-def audit(directory, cutoff, paths, excludes):
-    if directory.is_symlink() or not directory.is_dir():
-        raise Keep('not a real directory')
-    if directory.stat().st_dev != directory.parent.stat().st_dev:
-        raise Keep('directory is a mounted filesystem')
+def check_excludes(directory, excludes):
     for exclusion in excludes:
         if '/' not in exclusion and exclusion in directory.parts:
             raise Keep('excluded')
@@ -77,6 +73,14 @@ def audit(directory, cutoff, paths, excludes):
             excluded = Path(exclusion).resolve()
             if directory == excluded or excluded in directory.parents or directory in excluded.parents:
                 raise Keep('excluded')
+
+
+def audit(directory, cutoff, paths, excludes):
+    if directory.is_symlink() or not directory.is_dir():
+        raise Keep('not a real directory')
+    if directory.stat().st_dev != directory.parent.stat().st_dev:
+        raise Keep('directory is a mounted filesystem')
+    check_excludes(directory, excludes)
     marker = directory / MARKER
     try:
         info = marker.lstat()
@@ -90,8 +94,9 @@ def audit(directory, cutoff, paths, excludes):
     return inventory(directory, cutoff, excludes)
 
 
-def clone_identity(clone, parent, paths):
+def clone_identity(clone, parent, paths, excludes):
     """Audit a leaked browser code-sign clone; it carries no disposable marker."""
+    check_excludes(clone, excludes)
     info = clone.lstat()
     if not stat.S_ISDIR(info.st_mode):
         raise Keep('not a real directory')
@@ -107,7 +112,7 @@ def clone_identity(clone, parent, paths):
     return (info.st_dev, info.st_ino, info.st_mtime_ns, info.st_ctime_ns)
 
 
-def clone_candidates(clone_roots, paths):
+def clone_candidates(clone_roots, paths, excludes):
     candidates = []
     for root in clone_roots:
         root = Path(root)
@@ -120,7 +125,7 @@ def clone_candidates(clone_roots, paths):
                 print(f'KEEP clone {clone}: parent is not a real directory')
                 continue
             try:
-                candidates.append((clone, parent, clone_identity(clone, parent, paths)))
+                candidates.append((clone, parent, clone_identity(clone, parent, paths, excludes)))
                 print(f'SAFE clone {clone}: unused; one day without changes')
             except (Keep, OSError) as error:
                 print(f'KEEP clone {clone}: {error}')
@@ -157,7 +162,7 @@ def cleanup(roots, apply=False, assume_yes=False, excludes=(), clone_roots=()):
                 print(f'KEEP temp {directory}: {error}')
         print(f'Unmarked temp entries retained: {unmarked}')
     print(f'SAFE temp directories: {len(candidates)}')
-    clones = clone_candidates(clone_roots, paths)
+    clones = clone_candidates(clone_roots, paths, excludes)
     if not apply:
         print('Dry run: rerun with --apply to delete only the SAFE temp directories and browser clones.')
         return 0
@@ -172,7 +177,7 @@ def cleanup(roots, apply=False, assume_yes=False, excludes=(), clone_roots=()):
     failures = 0
     for clone, parent, identity in clones:
         try:
-            if clone_identity(clone, parent, process_paths()) != identity:
+            if clone_identity(clone, parent, process_paths(), excludes) != identity:
                 raise Keep('directory changed after audit')
             shutil.rmtree(clone)
             print(f'REMOVED clone {clone}')

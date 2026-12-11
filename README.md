@@ -116,9 +116,10 @@ tidy-safe --temp-only --apply         # review candidates, then confirm
 tidy-safe --recursive ~/dev --temp --apply --yes
 ```
 
-Temp cleanup requires Python 3 and `lsof`. It only considers direct child
-folders explicitly designated disposable with an empty `.tidy-safe-disposable`
-file. Create that marker when creating scratch space:
+Temp cleanup requires Python 3 and `lsof`. In the temp roots it only considers
+direct child folders explicitly designated disposable with an empty
+`.tidy-safe-disposable` file; leaked browser clones, described below, are the one
+unmarked exception. Create that marker when creating scratch space:
 
 ```sh
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/agent-scratch.XXXXXX")
@@ -126,7 +127,7 @@ touch "$scratch/.tidy-safe-disposable"
 ```
 
 Marking a folder authorizes deletion of its entire contents. Existing unmarked
-folders, ordinary temp files, and application temp data remain untouched. Both
+folders, ordinary temp files, and other application temp data remain untouched. Both
 roots are canonicalized and deduplicated; macOS `getconf DARWIN_USER_TEMP_DIR`
 supplies the user root when `$TMPDIR` is unset. `--exclude` also protects temp folders
 and folders containing an excluded path or name.
@@ -153,8 +154,9 @@ Chrome and other Chromium browsers copy their app bundle there on every launch,
 about 1.5 GB each, and leak the copy when the process is killed instead of quit,
 which browser automation does routinely. These clones need no marker: a clone is
 removed when no process has a file open inside it and the clone folder has not
-changed for a day. Symlinked clones or clone parents are retained, and each
-clone is re-probed just before deletion.
+changed for a day. Symlinked clones or clone parents are retained, `--exclude`
+protects clones as it does temp folders, and each clone is re-probed just
+before deletion.
 
 For a daily schedule, run `tidy-safe --temp-only --apply --yes` from a LaunchAgent
 using absolute executable paths and `StartCalendarInterval`. Start with the dry
