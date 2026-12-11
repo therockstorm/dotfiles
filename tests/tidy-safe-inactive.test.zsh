@@ -129,4 +129,17 @@ fi
 [[ -f "$test_root/raced/.git" ]] || fail 'lost newly active worktree'
 [[ "$(<"$test_root/output")" == *"FAILED worktree $test_root/raced: changed or no longer proven safe after audit"* ]] || fail 'race was not reported'
 
+# Leftover watchman cookies alone do not make a worktree dirty.
+create_worktree cookie
+mkdir "$test_root/cookie/nested"
+print > "$test_root/cookie/.watchman-cookie-host-1-2"
+print > "$test_root/cookie/nested/.watchman-cookie-host-1-3"
+create_worktree cookie-plus
+print > "$test_root/cookie-plus/.watchman-cookie-host-1-4"
+print unique > "$test_root/cookie-plus/unique.txt"
+print n/unrelated > "$TIDY_SAFE_PROCESS_SNAPSHOT"
+output=$(cd "$repository" && "$tidy_safe" --inactive-worktrees --apply --yes)
+[[ "$output" == *"REMOVED worktree $test_root/cookie:"* && ! -d "$test_root/cookie" ]] || fail 'cookie-only worktree remains'
+[[ "$output" == *"KEEP worktree $test_root/cookie-plus: dirty"* && -f "$test_root/cookie-plus/unique.txt" ]] || fail 'cookie hid unique data'
+
 print 'tidy-safe inactive worktree tests passed'

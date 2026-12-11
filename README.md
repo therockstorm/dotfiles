@@ -101,7 +101,9 @@ Clean worktrees and partial removals with no unique surviving contents can be
 removed when their exact commit remains on a local branch. Partial removals
 with missing `.git` markers are repaired and rechecked before removal. Modified,
 staged-only, or untracked data, locked worktrees, and Git operations remain
-protected. Detached unmerged worktrees still require merge proof.
+protected. Leftover `.watchman-cookie-*` files don't count as untracked data, so
+a worktree whose only untracked files are those cookies can still be removed.
+Detached unmerged worktrees still require merge proof.
 
 A rebase, bisect, or cherry-pick protects its affected branch. Unrelated merged
 branches can still be cleaned up; if the operation's branch cannot be identified,

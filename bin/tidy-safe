@@ -448,6 +448,10 @@ staged_index_is_recoverable() {
   git --git-dir="$1" diff --cached --quiet --ignore-submodules=none --diff-filter=ACMRTUXB HEAD -- 2>/dev/null
 }
 
+# Watchman drops these sync markers in watched roots and leaves them behind
+# when its daemon exits; they hold no user data.
+watchman_cookie_pattern='.watchman-cookie-*'
+
 recoverable_worktree_contents() {
   local git_directory=$1 worktree=$2 untracked deleted_ignores
   # A partial removal can contain deletions, but must not discard unique data
@@ -456,14 +460,14 @@ recoverable_worktree_contents() {
   git --git-dir="$git_directory" --work-tree="$worktree" diff --quiet --ignore-submodules=none --diff-filter=ACMRTUXB HEAD -- 2>/dev/null || return 1
   deleted_ignores=$(git --git-dir="$git_directory" --work-tree="$worktree" diff --name-only --diff-filter=D HEAD -- .gitignore ':(glob)**/.gitignore' 2>/dev/null) || return 1
   if [[ -z "$deleted_ignores" ]]; then
-    untracked=$(git --git-dir="$git_directory" --work-tree="$worktree" ls-files --full-name --others --exclude-standard --directory --no-empty-directory 2>/dev/null) || return 1
+    untracked=$(git --git-dir="$git_directory" --work-tree="$worktree" ls-files --full-name --others --exclude-standard --exclude="$watchman_cookie_pattern" --directory --no-empty-directory 2>/dev/null) || return 1
     [[ -z "$untracked" ]]
     return
   fi
   # Missing ignore files can expose generated directories or conceal negations.
   # Reconstruct only the ignore hierarchy in a disposable repository; no files
   # or Git markers are written into the audited worktree during the audit.
-  untracked=$(git --git-dir="$git_directory" --work-tree="$worktree" ls-files --full-name --others --directory --no-empty-directory -z 2>/dev/null) || return 1
+  untracked=$(git --git-dir="$git_directory" --work-tree="$worktree" ls-files --full-name --others --exclude="$watchman_cookie_pattern" --directory --no-empty-directory -z 2>/dev/null) || return 1
   [[ -n "$untracked" ]] || return 0
   recorded_ignores_cover_untracked "$git_directory" "$worktree" "$untracked"
 }
