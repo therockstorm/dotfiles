@@ -41,6 +41,8 @@ Options:
   --temp                  Also audit marked disposable directories in /tmp and
                           $TMPDIR after seven days without changes. Requires
                           Python 3 and lsof; fails closed on unavailable checks.
+                          On macOS, also removes leaked browser code-sign clones
+                          unchanged for a day and not open in any process.
   --temp-only             Audit temp directories without repository cleanup.
   --recursive [ROOT]      Discover and deduplicate repositories below ROOT.
                           ROOT defaults to the current directory.

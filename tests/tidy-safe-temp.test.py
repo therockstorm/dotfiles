@@ -166,6 +166,62 @@ class TempCleanupTest(unittest.TestCase):
             self.assertEqual(result.returncode, 23, result.stderr)
             self.assertEqual('Repositories scanned: 0' in result.stdout, git_expected)
 
+    def clone(self, name, browser='com.google.Chrome'):
+        path = self.root / 'X' / f'{browser}.code_sign_clone' / f'code_sign_clone.{name}'
+        bundle = path / 'Google Chrome.app.bundle' / 'Contents'
+        bundle.mkdir(parents=True)
+        (bundle / 'Info.plist').write_text('plist')
+        return path
+
+    def test_browser_clones(self):
+        leaked = self.clone('leaked')
+        other_browser = self.clone('edge', 'com.microsoft.edgemac')
+        recent = self.clone('recent')
+        os.utime(recent, (self.now, self.now))
+        running = self.clone('running')
+        self.probe.return_value = subprocess.CompletedProcess(
+            [], 0, f'p1\nn{running}/Google Chrome.app.bundle/Contents/Info.plist\n', '')
+        unrelated = self.root / 'X' / 'com.google.Chrome.code_sign_clone' / 'keep-me'
+        unrelated.mkdir()
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+            self.assertEqual(tidy.cleanup([self.second], clone_roots=[self.root / 'X', self.root / 'missing']), 0)
+        self.assertIn('SAFE browser clones: 2', output.getvalue())
+        self.assertTrue(leaked.exists())
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(tidy.cleanup([self.second], apply=True, assume_yes=True, clone_roots=[self.root / 'X']), 0)
+        self.assertFalse(leaked.exists())
+        self.assertFalse(other_browser.exists())
+        for path in (recent, running, unrelated):
+            self.assertTrue(path.exists(), path)
+
+    def test_browser_clone_symlinks_are_kept(self):
+        outside = self.root / 'outside' / 'code_sign_clone.outside'
+        (outside / 'Google Chrome.app.bundle').mkdir(parents=True)
+        parent = self.root / 'X' / 'com.google.Chrome.code_sign_clone'
+        parent.mkdir(parents=True)
+        (parent / 'code_sign_clone.link').symlink_to(outside, target_is_directory=True)
+        (self.root / 'X' / 'linked.code_sign_clone').symlink_to(outside.parent, target_is_directory=True)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(tidy.cleanup([self.second], apply=True, assume_yes=True, clone_roots=[self.root / 'X']), 0)
+        self.assertTrue((outside / 'Google Chrome.app.bundle').exists())
+
+    def test_browser_clone_revalidated_after_confirmation(self):
+        clone = self.clone('reopened')
+        def confirm(_):
+            self.probe.return_value = subprocess.CompletedProcess([], 0, f'p1\nn{clone}\n', '')
+            return 'y'
+        with patch('builtins.input', side_effect=confirm), contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(tidy.cleanup([self.second], apply=True, clone_roots=[self.root / 'X']), 1)
+        self.assertTrue(clone.exists())
+
+    def test_browser_clone_exclusions(self):
+        clone = self.clone('excluded')
+        for excludes in (['com.google.Chrome.code_sign_clone'], [str(clone)]):
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(tidy.cleanup([self.second], apply=True, assume_yes=True, excludes=excludes, clone_roots=[self.root / 'X']), 0)
+            self.assertTrue(clone.exists())
+
     def test_declining_confirmation_preserves_candidates(self):
         scratch = self.scratch('declined')
         with patch('builtins.input', return_value='n'), contextlib.redirect_stdout(io.StringIO()):
