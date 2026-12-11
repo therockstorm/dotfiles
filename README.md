@@ -164,9 +164,20 @@ before deletion.
 `mise bootstrap` installs the `tidy-safe` LaunchAgent
 (`.config/launchd/tidy-safe.plist`), which runs
 `tidy-safe --recursive ~/dev --inactive-worktrees --temp --apply --yes` daily at
-04:00, or once after wake when the Mac slept through that time. Output goes to
-`~/Library/Logs/tidy-safe.log`. To stop it:
-`launchctl bootout gui/$(id -u)/tidy-safe`.
+04:00, or once after wake when the Mac slept through that time. Each run writes
+`~/Library/Logs/tidy-safe.log`, starting with its UTC timestamp, and keeps the
+previous run as `tidy-safe.log.1`. Rerun `mise bootstrap` after editing the
+plist so the loaded job picks up the change.
+
+To pause it across logins until the next `mise bootstrap` re-enables it:
+
+```sh
+launchctl bootout gui/$(id -u)/tidy-safe
+launchctl disable gui/$(id -u)/tidy-safe
+```
+
+To remove it for good, also delete its entry and bootstrap lines in
+`.config/mise/config.toml` and `~/Library/LaunchAgents/tidy-safe.plist`.
 
 Run the cleanup regression tests with:
 

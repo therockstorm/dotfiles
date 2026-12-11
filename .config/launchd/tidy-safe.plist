@@ -4,15 +4,12 @@
 <dict>
   <key>Label</key>
   <string>tidy-safe</string>
+  <!-- Keep the last two runs: rotate, then timestamp the new log. -->
   <key>ProgramArguments</key>
   <array>
-    <string>/Users/rocky/dev/dotfiles/bin/tidy-safe</string>
-    <string>--recursive</string>
-    <string>/Users/rocky/dev</string>
-    <string>--inactive-worktrees</string>
-    <string>--temp</string>
-    <string>--apply</string>
-    <string>--yes</string>
+    <string>/bin/zsh</string>
+    <string>-c</string>
+    <string>log=$HOME/Library/Logs/tidy-safe.log; [[ ! -f $log ]] || mv -f -- $log $log.1; exec >$log 2>&amp;1; print -- "tidy-safe run $(date -u +%Y-%m-%dT%H:%M:%SZ)"; exec $HOME/dev/dotfiles/bin/tidy-safe --recursive $HOME/dev --inactive-worktrees --temp --apply --yes</string>
   </array>
   <key>WorkingDirectory</key>
   <string>/Users/rocky/dev</string>
@@ -32,9 +29,8 @@
     <key>PATH</key>
     <string>/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
   </dict>
-  <key>StandardOutPath</key>
-  <string>/Users/rocky/Library/Logs/tidy-safe.log</string>
+  <!-- Only launch failures land here; each run writes tidy-safe.log itself. -->
   <key>StandardErrorPath</key>
-  <string>/Users/rocky/Library/Logs/tidy-safe.log</string>
+  <string>/Users/rocky/Library/Logs/tidy-safe.launchd.log</string>
 </dict>
 </plist>
