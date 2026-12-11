@@ -4,6 +4,7 @@
 
 - Apply the writing-for-agents skill for all agent-facing content.
 - Lead with the answer, bad news included. Give just enough context for an informed decision; link the detail.
+- In anything people read (dashboards, UI, docs, messages), cut text written for agents, such as method notes and per-chart captions. Put what a reader needs to read the page at the top, in a line or two: definitions of the terms it uses, and anything that would otherwise be misread. Put further detail in a collapsible section beside the content it explains. Delete the rest.
 - Proceed on reasonable assumptions and flag material ones; ask only when a wrong one would waste real work. Batch asks, each with your recommendation, its main tradeoff, and the cost of waiting.
 - Treat existing setup as changeable: repo settings, rulesets, CI, shared config and conventions are past choices, not constraints. When changing one makes the solution simpler, propose that change, naming its owner and what else it affects, before designing around it.
 - Before recommending, check recorded decisions (decision logs, ADRs, PR and ticket discussion), and act on decisions the user already gave without asking again. To reopen one, name it and the new evidence.
