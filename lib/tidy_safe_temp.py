@@ -12,6 +12,10 @@ import time
 
 MARKER = '.tidy-safe-disposable'
 QUIET_SECONDS = 7 * 86400
+# Chromium browsers copy their app bundle here on every launch and leak the copy
+# when the process is killed rather than quit, about 1.5 GB each.
+CLONE_GLOB = '*.code_sign_clone/code_sign_clone.*'
+CLONE_QUIET_SECONDS = 86400
 
 
 class Keep(Exception):
@@ -86,7 +90,45 @@ def audit(directory, cutoff, paths, excludes):
     return inventory(directory, cutoff, excludes)
 
 
-def cleanup(roots, apply=False, assume_yes=False, excludes=()):
+def clone_identity(clone, parent, paths):
+    """Audit a leaked browser code-sign clone; it carries no disposable marker."""
+    info = clone.lstat()
+    if not stat.S_ISDIR(info.st_mode):
+        raise Keep('not a real directory')
+    if info.st_uid != os.getuid():
+        raise Keep('owned by another user')
+    if info.st_dev != parent.lstat().st_dev:
+        raise Keep('directory is a mounted filesystem')
+    if max(info.st_mtime, info.st_ctime) > time.time() - CLONE_QUIET_SECONDS:
+        raise Keep('changes within the last day')
+    canonical = os.path.realpath(clone)
+    if any(path == canonical or path.startswith(canonical + '/') for path in paths):
+        raise Keep('a running browser uses it')
+    return (info.st_dev, info.st_ino, info.st_mtime_ns, info.st_ctime_ns)
+
+
+def clone_candidates(clone_roots, paths):
+    candidates = []
+    for root in clone_roots:
+        root = Path(root)
+        if root.is_symlink() or not root.is_dir():
+            continue
+        print(f'\nBrowser clone root: {root}')
+        for clone in sorted(root.glob(CLONE_GLOB)):
+            parent = clone.parent
+            if parent.is_symlink() or not parent.is_dir():
+                print(f'KEEP clone {clone}: parent is not a real directory')
+                continue
+            try:
+                candidates.append((clone, parent, clone_identity(clone, parent, paths)))
+                print(f'SAFE clone {clone}: unused; one day without changes')
+            except (Keep, OSError) as error:
+                print(f'KEEP clone {clone}: {error}')
+    print(f'SAFE browser clones: {len(candidates)}')
+    return candidates
+
+
+def cleanup(roots, apply=False, assume_yes=False, excludes=(), clone_roots=()):
     cutoff = time.time() - QUIET_SECONDS
     candidates = []
     seen = set()
@@ -115,18 +157,28 @@ def cleanup(roots, apply=False, assume_yes=False, excludes=()):
                 print(f'KEEP temp {directory}: {error}')
         print(f'Unmarked temp entries retained: {unmarked}')
     print(f'SAFE temp directories: {len(candidates)}')
+    clones = clone_candidates(clone_roots, paths)
     if not apply:
-        print('Dry run: rerun with --apply to delete only the SAFE temp directories.')
+        print('Dry run: rerun with --apply to delete only the SAFE temp directories and browser clones.')
         return 0
-    if not candidates:
+    if not candidates and not clones:
         return 0
     if not shutil.rmtree.avoids_symlink_attacks:
         print('KEEP temp cleanup: this Python lacks symlink-resistant directory deletion')
         return 1
-    if not assume_yes and input('Delete the SAFE temp directories? [y/N] ').lower() != 'y':
+    if not assume_yes and input('Delete the SAFE temp directories and browser clones? [y/N] ').lower() != 'y':
         print('No temp changes made.')
         return 0
     failures = 0
+    for clone, parent, identity in clones:
+        try:
+            if clone_identity(clone, parent, process_paths()) != identity:
+                raise Keep('directory changed after audit')
+            shutil.rmtree(clone)
+            print(f'REMOVED clone {clone}')
+        except (Keep, OSError, subprocess.SubprocessError) as error:
+            failures += 1
+            print(f'FAILED clone {clone}: {error}', file=sys.stderr)
     for directory, snapshot in candidates:
         try:
             paths = process_paths()
@@ -140,20 +192,32 @@ def cleanup(roots, apply=False, assume_yes=False, excludes=()):
     return int(bool(failures))
 
 
+def darwin_user_temp():
+    result = subprocess.run(
+        ['getconf', 'DARWIN_USER_TEMP_DIR'], check=True,
+        capture_output=True, text=True, timeout=10,
+    )
+    user_temp = result.stdout.strip()
+    if not user_temp:
+        raise Keep('cannot determine the macOS user temp directory')
+    return user_temp
+
+
 def temp_roots():
     roots = ['/private/tmp' if sys.platform == 'darwin' else '/tmp']
     user_temp = os.environ.get('TMPDIR')
     if not user_temp and sys.platform == 'darwin':
-        result = subprocess.run(
-            ['getconf', 'DARWIN_USER_TEMP_DIR'], check=True,
-            capture_output=True, text=True, timeout=10,
-        )
-        user_temp = result.stdout.strip()
-        if not user_temp:
-            raise Keep('cannot determine the macOS user temp directory')
+        user_temp = darwin_user_temp()
     if user_temp:
         roots.append(user_temp)
     return roots
+
+
+def clone_roots():
+    """macOS keeps code-sign clones in X, beside the per-user T temp directory."""
+    if sys.platform != 'darwin':
+        return []
+    return [str(Path(darwin_user_temp()).resolve().parent / 'X')]
 
 
 def main():
@@ -163,7 +227,7 @@ def main():
     parser.add_argument('--exclude', action='append', default=[])
     args = parser.parse_args()
     try:
-        return cleanup(temp_roots(), args.apply, args.yes, args.exclude)
+        return cleanup(temp_roots(), args.apply, args.yes, args.exclude, clone_roots())
     except (Keep, OSError, subprocess.SubprocessError, EOFError, KeyboardInterrupt) as error:
         print(f'tidy-safe temp: {error}', file=sys.stderr)
         return 1

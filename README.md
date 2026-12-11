@@ -147,6 +147,15 @@ transaction with running applications: a process can start after the final check
 Only mark scratch data that can be discarded; keep checkouts and useful results
 outside these marked folders. Git worktree cleanup retains its existing policy.
 
+On macOS, temp cleanup also removes browser code-sign clones from the `X`
+folder beside the user temp root (`X/*.code_sign_clone/code_sign_clone.*`).
+Chrome and other Chromium browsers copy their app bundle there on every launch,
+about 1.5 GB each, and leak the copy when the process is killed instead of quit,
+which browser automation does routinely. These clones need no marker: a clone is
+removed when no process has a file open inside it and the clone folder has not
+changed for a day. Symlinked clones or clone parents are retained, and each
+clone is re-probed just before deletion.
+
 For a daily schedule, run `tidy-safe --temp-only --apply --yes` from a LaunchAgent
 using absolute executable paths and `StartCalendarInterval`. Start with the dry
 run while reviewing which scratch producers should create the marker. This
