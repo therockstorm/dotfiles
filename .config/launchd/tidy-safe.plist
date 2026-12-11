@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>tidy-safe</string>
+  <!-- Keep the last seven runs: rotate, then timestamp the new log. -->
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/zsh</string>
+    <string>-c</string>
+    <string>log=$HOME/Library/Logs/tidy-safe.log; for i in 5 4 3 2 1; do [[ ! -f $log.$i ]] || mv -f -- $log.$i $log.$((i + 1)); done; [[ ! -f $log ]] || mv -f -- $log $log.1; exec >$log 2>&amp;1; print -- "tidy-safe run $(date -u +%Y-%m-%dT%H:%M:%SZ)"; exec $HOME/dev/dotfiles/bin/tidy-safe --recursive $HOME/dev --inactive-worktrees --temp --apply --yes</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>/Users/rocky/dev</string>
+  <!-- Daily at 04:00; launchd runs a missed slot once after wake. -->
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key>
+    <integer>4</integer>
+    <key>Minute</key>
+    <integer>0</integer>
+  </dict>
+  <key>RunAtLoad</key>
+  <false/>
+  <!-- tidy-safe needs git, gh, lsof, python3 and getconf. -->
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+  </dict>
+  <!-- Only launch failures land here; each run writes tidy-safe.log itself. -->
+  <key>StandardErrorPath</key>
+  <string>/Users/rocky/Library/Logs/tidy-safe.launchd.log</string>
+</dict>
+</plist>
