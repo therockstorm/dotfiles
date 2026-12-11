@@ -129,4 +129,29 @@ fi
 [[ -f "$test_root/raced/.git" ]] || fail 'lost newly active worktree'
 [[ "$(<"$test_root/output")" == *"FAILED worktree $test_root/raced: changed or no longer proven safe after audit"* ]] || fail 'race was not reported'
 
+# Leftover watchman cookies alone do not make a worktree dirty.
+create_worktree cookie
+mkdir "$test_root/cookie/nested"
+print > "$test_root/cookie/.watchman-cookie-host-1-2"
+print > "$test_root/cookie/nested/.watchman-cookie-host-1-3"
+create_worktree cookie-plus
+print > "$test_root/cookie-plus/.watchman-cookie-host-1-4"
+print unique > "$test_root/cookie-plus/unique.txt"
+print n/unrelated > "$TIDY_SAFE_PROCESS_SNAPSHOT"
+output=$(cd "$repository" && "$tidy_safe" --inactive-worktrees --apply --yes)
+[[ "$output" == *"REMOVED worktree $test_root/cookie:"* && ! -d "$test_root/cookie" ]] || fail 'cookie-only worktree remains'
+[[ "$output" == *"KEEP worktree $test_root/cookie-plus: dirty"* && -f "$test_root/cookie-plus/unique.txt" ]] || fail 'cookie hid unique data'
+
+# A cookie must not bypass Git's refusal to remove a worktree with submodules.
+git init -q --initial-branch=main "$test_root/submodule-source"
+git -C "$test_root/submodule-source" commit --allow-empty -qm sub
+git -C "$repository" worktree remove --force "$test_root/cookie-plus"
+create_worktree cookie-sub
+git -C "$test_root/cookie-sub" -c protocol.file.allow=always submodule add -q "$test_root/submodule-source" sub
+git -C "$test_root/cookie-sub" commit -qm 'add submodule'
+age_worktree "$test_root/cookie-sub"
+print > "$test_root/cookie-sub/.watchman-cookie-host-1-5"
+output=$(cd "$repository" && "$tidy_safe" --inactive-worktrees --apply --yes 2>&1) && fail 'submodule worktree removal reported success'
+[[ "$output" == *"FAILED worktree $test_root/cookie-sub: remove failed"* && -d "$test_root/cookie-sub/sub" ]] || fail 'cookie forced removal of a submodule worktree'
+
 print 'tidy-safe inactive worktree tests passed'
