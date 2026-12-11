@@ -449,8 +449,32 @@ staged_index_is_recoverable() {
 }
 
 # Watchman drops these sync markers in watched roots and leaves them behind
-# when its daemon exits; they hold no user data.
-watchman_cookie_pattern='.watchman-cookie-*'
+# when its daemon exits; they hold no user data, so they don't make a worktree dirty.
+is_watchman_cookie_status() {
+  local path=${1#?? }
+  # Porcelain quotes unusual names; never treat a quoted path as a cookie.
+  [[ "$1" == '?? '* && "${path:t}" == .watchman-cookie-* && "$path" != \"* ]]
+}
+
+worktree_status_without_cookies() {
+  local worktree_status line
+  worktree_status=$(GIT_OPTIONAL_LOCKS=0 git -C "$1" status --porcelain=v1 --untracked-files=all 2>/dev/null) || return 1
+  for line in "${(@f)worktree_status}"; do
+    [[ -z "$line" ]] || is_watchman_cookie_status "$line" || print -r -- "$line"
+  done
+}
+
+# Delete only cookies so the plain `git worktree remove` keeps Git's own refusals.
+remove_watchman_cookies() {
+  local worktree_status line
+  worktree_status=$(GIT_OPTIONAL_LOCKS=0 git -C "$1" status --porcelain=v1 --untracked-files=all 2>/dev/null) || return 1
+  for line in "${(@f)worktree_status}"; do
+    if is_watchman_cookie_status "$line"; then
+      [[ -f "$1/${line#?? }" && ! -L "$1/${line#?? }" ]] || return 1
+      rm -f -- "$1/${line#?? }" || return 1
+    fi
+  done
+}
 
 recoverable_worktree_contents() {
   local git_directory=$1 worktree=$2 untracked deleted_ignores
@@ -460,14 +484,14 @@ recoverable_worktree_contents() {
   git --git-dir="$git_directory" --work-tree="$worktree" diff --quiet --ignore-submodules=none --diff-filter=ACMRTUXB HEAD -- 2>/dev/null || return 1
   deleted_ignores=$(git --git-dir="$git_directory" --work-tree="$worktree" diff --name-only --diff-filter=D HEAD -- .gitignore ':(glob)**/.gitignore' 2>/dev/null) || return 1
   if [[ -z "$deleted_ignores" ]]; then
-    untracked=$(git --git-dir="$git_directory" --work-tree="$worktree" ls-files --full-name --others --exclude-standard --exclude="$watchman_cookie_pattern" --directory --no-empty-directory 2>/dev/null) || return 1
+    untracked=$(git --git-dir="$git_directory" --work-tree="$worktree" ls-files --full-name --others --exclude-standard --directory --no-empty-directory 2>/dev/null) || return 1
     [[ -z "$untracked" ]]
     return
   fi
   # Missing ignore files can expose generated directories or conceal negations.
   # Reconstruct only the ignore hierarchy in a disposable repository; no files
   # or Git markers are written into the audited worktree during the audit.
-  untracked=$(git --git-dir="$git_directory" --work-tree="$worktree" ls-files --full-name --others --exclude="$watchman_cookie_pattern" --directory --no-empty-directory -z 2>/dev/null) || return 1
+  untracked=$(git --git-dir="$git_directory" --work-tree="$worktree" ls-files --full-name --others --directory --no-empty-directory -z 2>/dev/null) || return 1
   [[ -n "$untracked" ]] || return 0
   recorded_ignores_cover_untracked "$git_directory" "$worktree" "$untracked"
 }
@@ -521,7 +545,7 @@ audit_worktree() {
       (( kept_items += 1 ))
       return 0
     fi
-    if ! worktree_status=$(GIT_OPTIONAL_LOCKS=0 git -C "$worktree_path" status --porcelain=v1 --untracked-files=all 2>/dev/null); then
+    if ! worktree_status=$(worktree_status_without_cookies "$worktree_path"); then
       print -- "  KEEP worktree $worktree_path: status unavailable"
       (( kept_items += 1 ))
       return 0
@@ -732,7 +756,7 @@ worktree_still_safe() {
   else
     [[ -d "$worktree_path" ]] || return 1
     worktree_registration_matches "$repository" "$worktree_path" "$expected_branch_ref" || return 1
-    worktree_status=$(GIT_OPTIONAL_LOCKS=0 git -C "$worktree_path" status --porcelain=v1 --untracked-files=all 2>/dev/null) || return 1
+    worktree_status=$(worktree_status_without_cookies "$worktree_path") || return 1
     [[ -z "$worktree_status" ]] || return 1
     in_progress_operation "$worktree_path" && return 1
     actual_sha=$(git -C "$worktree_path" rev-parse --verify HEAD 2>/dev/null) || return 1
@@ -809,6 +833,11 @@ apply_deletions() {
         continue
       fi
       remove_options=(--force)
+    fi
+    if [[ "${safe_worktree_modes[$index]}" == live ]] && ! remove_watchman_cookies "$worktree_path"; then
+      print -u2 -- "FAILED worktree $worktree_path: could not remove watchman cookies"
+      (( failed_deletions += 1 ))
+      continue
     fi
     if git -C "$repository" worktree remove "${remove_options[@]}" "$worktree_path"; then
       print -- "REMOVED worktree $worktree_path: $reason"
