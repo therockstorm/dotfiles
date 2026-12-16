@@ -133,6 +133,14 @@ python3 "$HOME/dev/dotfiles/bin/configure-claude-proxy"
 # blocked from the network. Runs after brew bundle so T3 Code is installed;
 # prompts for sudo only on a change.
 "$HOME/dev/dotfiles/bin/configure-firewall"
+# Spotlight indexing off on every volume: Raycast covers search, and the
+# indexer churns through agent worktrees. Here-string, not a pipe, for the same
+# pipefail reason as configure-firewall; prompts for sudo only while a volume
+# still indexes. A volume that refuses (e.g. a read-only DMG) warns, not fails.
+if grep -q 'Indexing enabled' <<<"$(mdutil -a -s 2>/dev/null)"; then
+  echo "■ spotlight: indexing off"
+  sudo mdutil -a -i off >/dev/null || echo "■ spotlight: some volumes still index; see mdutil -a -s"
+fi
 # Load the caps-to-escape LaunchAgent ([dotfiles] copies the plist; see the
 # comment there for why mise's launchd module isn't used). RunAtLoad fires
 # the remap immediately; already-loaded is the common case after first run.
