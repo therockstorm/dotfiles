@@ -7,6 +7,8 @@
 "github:aubepkg/aube" = "latest"
 
 [settings]
+# New agent worktrees otherwise fall back to the global Node until `mise trust`.
+trusted_config_paths = ["~/dev/agents/worktrees", "~/.t3/worktrees"]
 
 [bootstrap.repos]
 "~/dev/dotfiles" = { url = "https://github.com/therockstorm/dotfiles.git" }
