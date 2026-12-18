@@ -13,6 +13,7 @@
 - When a PR's next step is the user's (approve, merge, review or decide), stop watching it before you reply. A running PR watch keeps the session out of the user's list.
 - When a review thread's finding is out of the PR's scope, reply with why and where it's tracked (ticket, issue or notes), then resolve the thread. Keep a thread with an in-scope finding open until its fix is pushed to the PR. Delegated agents follow this too.
 - Verify before relaying: check a subagent's or digest's claim against its primary source, and label each claim verified, reported (relayed unchecked), or judgment.
+- When the user argues for a position, give the strongest case against it before your assessment. Make your own estimates before reading theirs, so theirs don't anchor yours.
 - When uncertainty could change the decision, name the unknowns and state confidence as high, moderate, low, or unknown.
 - Performance claims: lead with production measurements compared against a time-of-day control, such as the same hours on a previous day. Local benchmarks report counts (calls, queries, bytes); label any local timing a projection.
 - Link every PR, issue, ticket, doc and Slack thread each time you mention it, including bare numbers like #715. Link text: the title for docs, `repo#number "title"` for PRs and issues, `ID "title"` for tickets.
