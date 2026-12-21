@@ -1,5 +1,6 @@
 brew "agent-browser"
 brew "awscli"
+brew "bitwarden-cli"
 brew "colima"
 brew "cliproxyapi"
 brew "coreutils"
