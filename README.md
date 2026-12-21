@@ -212,3 +212,25 @@ These files are deliberately untracked. Copy them once:
 - `~/.config/clipboard/`: work shell config sourced by `.zshrc`
 - `~/.agents/AGENTS.local.md`: private agent instructions; shared instructions
   are symlinked from `.agents/AGENTS.md` in this repo
+
+## Restoring gog after a wipe
+
+`gog` is installed by the Brewfile. Enabled Google Cloud APIs
+remain in their project, but local credentials and tokens do not.
+Restore each OAuth Desktop client JSON from a secure backup, or
+create a new client in the existing project. Personal-mode client
+secrets cannot be shown again. Never commit client JSON or refresh
+tokens to this public repository.
+
+Import each client JSON and authorize its account in the browser.
+Use `default` for work and `personal` for personal. Replace the
+placeholders below, and select the required services and scopes:
+
+```sh
+gog --client <client> auth credentials <path-to-client-json>
+gog --client <client> auth add <email>
+```
+
+See the [gog Quickstart](https://gogcli.sh/quickstart.html) and
+[OAuth Clients](https://gogcli.sh/auth-clients.html) guides.
+
