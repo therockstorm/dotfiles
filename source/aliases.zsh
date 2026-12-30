@@ -62,7 +62,9 @@ miseup() {
   fi
 
   # Before brew bundle, so a newly merged Brewfile applies in this run.
-  git -C "$HOME/dev/dotfiles" pull --ff-only || failures+=("dotfiles pull")
+  # --no-rebase: .gitconfig's pull.rebase refuses to pull with uncommitted edits,
+  # which apps make here by saving their symlinked settings.
+  git -C "$HOME/dev/dotfiles" pull --ff-only --no-rebase || failures+=("dotfiles pull")
   brew update || failures+=("brew update")
   brew bundle --no-upgrade --file "$HOME/dev/dotfiles/Brewfile" ||
     failures+=("brew bundle")

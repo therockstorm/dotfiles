@@ -14,7 +14,7 @@ fail() {
 mkdir -p "$test_root/bin" "$test_root/home" "$test_root/new"
 export CALLS="$test_root/calls" RUNNING="" PROXY_PID=42 FAIL_CMD=""
 
-# Every external command miseup runs is a stub that logs its call.
+# Every command miseup runs that changes anything is a stub that logs its call.
 for name in brew git gh mise skills claude codex launchctl lsof; do
   cat > "$test_root/bin/$name" <<'STUB'
 #!/bin/sh
@@ -57,7 +57,7 @@ grep -q '^brew upgrade' "$CALLS" || fail "login failure stopped the updates"
 if output=$(FAIL_CMD="skills update" run_miseup); then fail "skills failure hidden"; fi
 [[ "$output" == *"- skills update"* ]] || fail "skills failure not named"
 
-if output=$(FAIL_CMD="git -C $test_root/home/dev/dotfiles pull --ff-only" run_miseup); then fail "pull failure hidden"; fi
+if output=$(FAIL_CMD="git -C $test_root/home/dev/dotfiles pull --ff-only --no-rebase" run_miseup); then fail "pull failure hidden"; fi
 [[ "$output" == *"- dotfiles pull"* ]] || fail "pull failure not named"
 grep -q '^brew upgrade' "$CALLS" || fail "pull failure stopped the updates"
 
