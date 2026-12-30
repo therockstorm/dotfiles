@@ -24,6 +24,8 @@ agentup() {
       failures+=("claude plugin marketplace update $m")
   done
   codex update || failures+=("codex update")
+  codex plugin marketplace upgrade ||
+    failures+=("codex plugin marketplace upgrade")
 
   if (( ${#failures[@]} )); then
     print -u2 -- "agentup completed with failures:"
@@ -59,6 +61,10 @@ miseup() {
     miseup_logins || failures+=("miseup_logins")
   fi
 
+  # Before brew bundle, so a newly merged Brewfile applies in this run.
+  # --no-rebase: .gitconfig's pull.rebase refuses to pull with uncommitted edits,
+  # which apps make here by saving their symlinked settings.
+  git -C "$HOME/dev/dotfiles" pull --ff-only --no-rebase || failures+=("dotfiles pull")
   brew update || failures+=("brew update")
   brew bundle --no-upgrade --file "$HOME/dev/dotfiles/Brewfile" ||
     failures+=("brew bundle")
@@ -71,7 +77,10 @@ miseup() {
     mise self-update -y || failures+=("mise self-update")
   fi
   mise upgrade || failures+=("mise upgrade")
+  gh extension upgrade --all || failures+=("gh extension upgrade")
   agentup || failures+=("agentup")
+
+  print -- "Free disk space: $(df -h /System/Volumes/Data | awk 'NR == 2 { print $4 " of " $2 }')"
 
   if (( ${#failures[@]} )); then
     print -u2 -- "miseup completed with failures:"
