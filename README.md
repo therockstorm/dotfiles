@@ -207,7 +207,8 @@ with `mise bootstrap status` (no missing entries),
 
 These files are deliberately untracked. Copy them once:
 
-- `~/.zshrc.local`: work exports and aliases (update repo path)
+- `~/.zshrc.local`: work exports, aliases, and the `miseup_logins` function
+  `miseup` runs first (update repo path)
 - `~/.config/op/*.env`: work 1Password scopes
 - `~/.config/clipboard/`: work shell config sourced by `.zshrc`
 - `~/.agents/AGENTS.local.md`: private agent instructions; shared instructions

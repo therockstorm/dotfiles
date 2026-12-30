@@ -15,7 +15,7 @@ ops() { op run --no-masking --env-file="$HOME/.config/op/$1.env" -- "${@:2}"; }
 agentup() {
   local -a failures=()
 
-  skills update --global --yes
+  skills update --global --yes || failures+=("skills update")
 
   claude update || failures+=("claude update")
   local m
@@ -35,14 +35,35 @@ agentup() {
   fi
 }
 
+# Restart the Claude proxy when its process isn't running the installed binary.
+# launchd keeps the old process alive across a brew upgrade. A restart cuts off
+# requests in flight, so an up-to-date proxy is left alone.
+restart_stale_claude_proxy() {
+  local service="gui/$(id -u)/local.claude-proxy" installed pid running
+  installed=$(whence -p cliproxyapi) || return 0
+  pid=$(launchctl print "$service" 2>/dev/null | awk '$1 == "pid" { print $3; exit }')
+  [[ -n "$pid" ]] || return 0
+  running=$(lsof -a -p "$pid" -d txt -Fn 2>/dev/null | sed -n 's/^n//p' | grep '/cliproxyapi$')
+  [[ "$running" == "${installed:A}" ]] && return 0
+  print -- "Restarting the Claude proxy on ${installed:A}"
+  launchctl kickstart -k "$service"
+}
+
 # Homebrew system packages/casks, mise itself, and mise-managed runtimes.
+# Define miseup_logins in ~/.zshrc.local to sign in to work accounts first, while
+# you're still at the keyboard; later steps may need those credentials.
 miseup() {
   local -a failures=()
+
+  if (( $+functions[miseup_logins] )); then
+    miseup_logins || failures+=("miseup_logins")
+  fi
 
   brew update || failures+=("brew update")
   brew bundle --no-upgrade --file "$HOME/dev/dotfiles/Brewfile" ||
     failures+=("brew bundle")
   brew upgrade || failures+=("brew upgrade")
+  restart_stale_claude_proxy || failures+=("restart claude proxy")
   brew cleanup || failures+=("brew cleanup")
   # Older machines installed mise with Homebrew; stage-one installs update
   # themselves. Avoid asking a package-manager install to self-update.
